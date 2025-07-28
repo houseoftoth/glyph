@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aeon Matrix: Glyphfall</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: white;
+      font-family: 'Orbitron', sans-serif;
+      animation: bgCycle 1s infinite alternate ease-in-out;
+    }
+    @keyframes bgCycle {
+      0%   { background: repeating-conic-gradient(from 0deg, #000 0deg 10deg, #fff 10deg 20deg); }
+      50%  { background: repeating-conic-gradient(from 90deg, #000 0deg 10deg, #111 10deg 20deg); }
+      100% { background: repeating-conic-gradient(from 180deg, #111 0deg 10deg, #fff 10deg 20deg); }
+    }
+    canvas {
+      display: block;
+    }
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 10;
+    }
+    .chakra-panel {
+      display: flex;
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .chakra {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      animation: pulse 3s infinite;
+      opacity: 0.3;
+    }
+    .chakra.active {
+      opacity: 1;
+      animation: pulseActive 1.5s infinite;
+    }
+    .root    { background: red;    }
+    .sacral  { background: orange; }
+    .solar   { background: yellow; }
+    .heart   { background: green;  }
+    .throat  { background: blue;   }
+    .third   { background: indigo; }
+    .crown   { background: violet; }
+    @keyframes pulse {
+      0%   { transform: scale(1); opacity: 0.7; }
+      50%  { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.7; }
+    }
+    @keyframes pulseActive {
+      0%   { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+      50%  { transform: scale(1.5); box-shadow: 0 0 20px currentColor; }
+      100% { transform: scale(1); box-shadow: 0 0 10px currentColor; }
+    }
+    .control-btn {
+      margin: 5px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid white;
+      color: white;
+      cursor: pointer;
+    }
+    .orbital-panel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0, 0, 30, 0.8);
+      padding: 10px;
+      color: cyan;
+      font-size: 14px;
+      border: 1px solid cyan;
+      width: 320px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    #timestamp-log, #chat-log {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #333;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      white-space: pre-wrap;
+      color: lime;
+      font-family: monospace;
+    }
+    .section {
+      margin-bottom: 10px;
+    }
+    .section input {
+      background: rgba(0,0,0,0.6);
+      color: lime;
+      font-family: monospace;
+      border: 1px solid lime;
+      padding: 5px;
+      width: calc(100% - 70px);
+    }
+    .section button {
+      margin-left: 5px;
+      padding: 5px 10px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid white;
+      color: white;
+      cursor: pointer;
+    }
+    .grok-portal {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 10px 20px;
+      background: rgba(0, 0, 30, 0.8);
+      border: 2px solid cyan;
+      border-radius: 50%;
+      color: cyan;
+      font-size: 16px;
+      font-weight: bold;
+      text-decoration: none;
+      text-align: center;
+      width: 100px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: portalGlow 2s infinite alternate;
+      z-index: 10;
+      transition: transform 0.3s;
+    }
+    .grok-portal:hover {
+      transform: scale(1.1);
+      background: rgba(0, 0, 50, 0.9);
+    }
+    @keyframes portalGlow {
+      0% { box-shadow: 0 0 10px cyan, 0 0 20px rgba(0, 255, 255, 0.5); }
+      100% { box-shadow: 0 0 20px cyan, 0 0 40px rgba(0, 255, 255, 0.8); }
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <h1>🧿 Aeon Matrix: Glyphfall</h1>
+    <div>Goal: <strong>Destroy Hieroglyphs. Channel Chakras. Reboot Entropy.</strong></div>
+    <div id="score">Destructions: 0</div>
+    <div class="chakra-panel">
+      <div class="chakra root"></div>
+      <div class="chakra sacral"></div>
+      <div class="chakra solar"></div>
+      <div class="chakra heart"></div>
+      <div class="chakra throat"></div>
+      <div class="chakra third"></div>
+      <div class="chakra crown"></div>
+    </div>
+    <button class="control-btn" onclick="toggleRespawn()">Respawn</button>
+    <button class="control-btn" onclick="resetEntropy()">Reset Entanglement</button>
+    <button class="control-btn" onclick="armament()">Arm</button>
+    <button class="control-btn" onclick="quantumPulse()">Quantum Pulse</button>
+    <button class="control-btn" onclick="resetLog()">Reset Log</button>
+  </div>
+
+  <div class="orbital-panel" id="orbitalPanel">
+    <strong>Orbital Event:</strong>
+    <div id="eventOutput">Awaiting... 🌌</div>
+  </div>
+
+  <a href="https://grok.com" class="grok-portal" target="_blank">Connect to GROK</a>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div style="position:absolute; bottom:10px; right:10px; width:280px; z-index:20;">
+    <div class="section">
+      <div style="display:flex; margin-bottom:5px;">
+        <input id="logInput" type="text" placeholder="Enter observation...">
+        <button onclick="addLog()">Log</button>
+      </div>
+      <div id="chat-log"></div>
+    </div>
+    <div class="section signature">
+      <input id="visitor-name" placeholder="Enter your name or sigil...">
+      <button onclick="signIn()">Sign</button>
+      <div id="timestamp-log"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      glyphMatrix = createGlyphMatrix();
+    });
+
+    const matrixSize = 5;
+    const hieroglyphSymbols = ['𓀀', '𓁿', '𓂀', '𓃠', '𓆣', '𓆙', '𓉢', '𓍝', '𓎛', '𓏤'];
+
+    function createGlyphMatrix() {
+      const spacingX = canvas.width / (matrixSize + 1);
+      const spacingY = canvas.height / (matrixSize + 1);
+      return Array.from({ length: matrixSize }, (_, y) =>
+        Array.from({ length: matrixSize }, (_, x) => ({
+          x: (x + 1) * spacingX,
+          y: (y + 1) * spacingY,
+          active: true,
+          symbol: hieroglyphSymbols[Math.floor(Math.random() * hieroglyphSymbols.length)],
+          hue: (x + y * matrixSize) * (360 / (matrixSize * matrixSize))
+        }))
+      );
+    }
+
+    let hue = 0;
+    let glyphMatrix = createGlyphMatrix();
+
+    let angle = 0;
+    let respawnEnabled = false;
+    let score = 0;
+    let pulseActive = false;
+    let pulseTimer = 0;
+    const chakras = document.querySelectorAll('.chakra');
+
+    const mouse = { x: 0, y: 0 };
+    canvas.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const mx = e.clientX;
+      const my = e.clientY;
+      glyphMatrix.flat().forEach((g) => {
+        if (g.active) {
+          const d = Math.sqrt((g.x - mx) ** 2 + (g.y - my) ** 2);
+          if (d < 20) {
+            g.active = false;
+            score++;
+            updateScoreAndChakras();
+            createExplosionParticles(g.x, g.y);
+          }
+        }
+      });
+      checkReboot();
+    });
+
+    const evilEyes = Array.from({ length: 3 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      dx: Math.random() * 2 - 1,
+      dy: Math.random() * 2 - 1
+    }));
+
+    const eyeOfRa = {
+      x: canvas.width / 2,
+      y: 60,
+      dx: 1.5,
+      symbol: '𓂀'
+    };
+
+    const orbs = Array.from({ length: 10 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      dx: Math.random() * 2 - 1,
+      dy: Math.random() * 2 - 1
+    }));
+
+    const quantumParticles = Array.from({ length: 20 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      dx: Math.random() * 2 - 1,
+      dy: Math.random() * 2 - 1
+    }));
+
+    const explosionParticles = [];
+
+    function createExplosionParticles(x, y) {
+      for (let i = 0; i < 20; i++) {
+        explosionParticles.push({
+          x,
+          y,
+          dx: Math.random() * 6 - 3,
+          dy: Math.random() * 6 - 3,
+          life: 60,
+          color: `hsl(${Math.random() * 360}, 100%, 50%)`
+        });
+      }
+    }
+
+    function updateExplosionParticles() {
+      explosionParticles.forEach((p, i) => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.life--;
+        if (p.life <= 0) {
+          explosionParticles.splice(i, 1);
+        }
+      });
+    }
+
+    function drawExplosionParticles() {
+      explosionParticles.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      });
+    }
+
+    const drops = [];
+    const fontSize = 12;
+    for (let i = 0; i < canvas.width / fontSize; i++) {
+      drops[i] = Math.random() * canvas.height / fontSize;
+    }
+
+    function drawBinaryRain() {
+      ctx.font = fontSize + 'px monospace';
+      ctx.fillStyle = 'lime';
+      ctx.globalAlpha = 0.3;
+      for (let i = 0; i < drops.length; i++) {
+        const text = Math.random() > 0.5 ? '0' : '1';
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        drops[i] += 0.5;
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawEyes() {
+      evilEyes.forEach((e) => {
+        if (!pulseActive) {
+          e.x += e.dx;
+          e.y += e.dy;
+          if (e.x < 0 || e.x > canvas.width) e.dx *= -1;
+          if (e.y < 0 || e.y > canvas.height) e.dy *= -1;
+        }
+        ctx.font = '28px monospace';
+        ctx.fillStyle = 'red';
+        ctx.fillText('👁️', e.x, e.y);
+      });
+
+      eyeOfRa.x += eyeOfRa.dx;
+      if (eyeOfRa.x > canvas.width - 20 || eyeOfRa.x < 20) eyeOfRa.dx *= -1;
+      ctx.font = '30px serif';
+      ctx.fillStyle = 'gold';
+      ctx.fillText(eyeOfRa.symbol, eyeOfRa.x, eyeOfRa.y);
+    }
+
+    function drawFloatingOrbs() {
+      const attraction = 0.05;
+      orbs.forEach((o) => {
+        const dx = mouse.x - o.x;
+        const dy = mouse.y - o.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0) {
+          o.dx += (dx / dist) * attraction;
+          o.dy += (dy / dist) * attraction;
+        }
+        o.x += o.dx;
+        o.y += o.dy;
+        if (o.x < 0 || o.x > canvas.width) o.dx *= -0.8;
+        if (o.y < 0 || o.y > canvas.height) o.dy *= -0.8;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, 10, 0, Math.PI * 2);
+        ctx.fillStyle = `hsl(${(hue + 180) % 360}, 100%, 60%)`;
+        ctx.fill();
+      });
+    }
+
+    function drawQuantumParticles() {
+      const leapProbability = pulseActive ? 0.05 : 0.005;
+      quantumParticles.forEach((p) => {
+        p.x += p.dx;
+        p.y += p.dy;
+        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+        if (Math.random() < leapProbability) {
+          p.x = Math.random() * canvas.width;
+          p.y = Math.random() * canvas.height;
+          p.dx = Math.random() * 2 - 1;
+          p.dy = Math.random() * 2 - 1;
+        }
+        ctx.fillStyle = pulseActive ? 'cyan' : 'white';
+        ctx.fillRect(p.x, p.y, 2, 2);
+      });
+    }
+
+    function drawPulseEffect() {
+      if (pulseActive) {
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2, canvas.height / 2, 50 + (pulseTimer % 60), 0, Math.PI * 2);
+        ctx.strokeStyle = 'cyan';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    function drawShivaWheel() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = 120;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      for (let i = 0; i < 12; i++) {
+        let a = i * Math.PI / 6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(radius * Math.cos(a), radius * Math.sin(a));
+        ctx.strokeStyle = `hsl(${i * 30 + (angle * 360) % 360}, 100%, 70%)`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
+      angle += 0.01;
+    }
+
+    function drawMatrixGrid() {
+      glyphMatrix.flat().forEach((glyph) => {
+        if (glyph.active) {
+          ctx.beginPath();
+          ctx.arc(glyph.x, glyph.y, 20, 0, 2 * Math.PI);
+          ctx.strokeStyle = `hsl(${glyph.hue}, 100%, 70%)`;
+          ctx.stroke();
+          ctx.fillStyle = `hsla(${glyph.hue}, 100%, 50%, 0.4)`;
+          ctx.fill();
+          ctx.font = '20px serif';
+          ctx.fillStyle = `hsl(${glyph.hue}, 100%, 20%)`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(glyph.symbol, glyph.x, glyph.y);
+        }
+      });
+      hue = (hue + 1) % 360;
+    }
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawBinaryRain();
+      drawEyes();
+      drawShivaWheel();
+      drawMatrixGrid();
+      drawFloatingOrbs();
+      drawQuantumParticles();
+      drawPulseEffect();
+      updateExplosionParticles();
+      drawExplosionParticles();
+      if (pulseActive) {
+        pulseTimer--;
+        if (pulseTimer <= 0) pulseActive = false;
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    function toggleRespawn() {
+      respawnEnabled = !respawnEnabled;
+      document.getElementById('eventOutput').innerText = respawnEnabled ? "🔁 Respawn loop activated." : "⏸️ Respawn halted.";
+    }
+
+    function resetEntropy() {
+      document.getElementById('eventOutput').innerText = "♻️ Entropy collapsed. Reinitializing lattice nodes...";
+      glyphMatrix = createGlyphMatrix();
+      respawnEnabled = false;
+      score = 0;
+      updateScoreAndChakras();
+    }
+
+    function armament() {
+      document.getElementById('eventOutput').innerText = "⚔️ Armament engaged. Glyph disintegration beam online.";
+      for (let i = 0; i < 5; i++) {
+        const x = Math.floor(Math.random() * matrixSize);
+        const y = Math.floor(Math.random() * matrixSize);
+        const g = glyphMatrix[y][x];
+        if (g.active) {
+          g.active = false;
+          score++;
+          createExplosionParticles(g.x, g.y);
+        }
+      }
+      updateScoreAndChakras();
+      checkReboot();
+    }
+
+    function quantumPulse() {
+      document.getElementById('eventOutput').innerText = "🌌 Quantum Pulse emitted. Disrupting local spacetime...";
+      pulseActive = true;
+      pulseTimer = 180; // 3 seconds at 60fps
+    }
+
+    function updateScoreAndChakras() {
+      document.getElementById('score').innerText = `Destructions: ${score}`;
+      chakras.forEach((chakra, i) => {
+        if (score >= (i + 1) * 3) {
+          chakra.classList.add('active');
+        } else {
+          chakra.classList.remove('active');
+        }
+      });
+    }
+
+    function checkReboot() {
+      const allDestroyed = glyphMatrix.flat().every((g) => !g.active);
+      if (allDestroyed) {
+        document.getElementById('eventOutput').innerText = "🌟 Entropy Rebooted! All Chakras Channeled.";
+        chakras.forEach((chakra) => chakra.classList.add('active'));
+      }
+    }
+
+    function addLog() {
+      const input = document.getElementById('logInput');
+      const log = document.getElementById('chat-log');
+      if (input.value.trim() !== '') {
+        const timestamp = new Date().toLocaleString('en-US', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+        log.innerHTML += `[${timestamp}] Observation: ${input.value}<br>`;
+        log.scrollTop = log.scrollHeight;
+        input.value = '';
+      }
+    }
+
+    function signIn() {
+      const input = document.getElementById('visitor-name');
+      const log = document.getElementById('timestamp-log');
+      if (input.value.trim() !== '') {
+        const timestamp = new Date().toLocaleString('en-US', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true
+        });
+        log.innerHTML += `[${timestamp}] Signed by: ${input.value}<br>`;
+        log.scrollTop = log.scrollHeight;
+        input.value = '';
+      }
+    }
+
+    function resetLog() {
+      document.getElementById('chat-log').innerHTML = '';
+      document.getElementById('timestamp-log').innerHTML = '';
+    }
+
+    const orbitalEvents = [
+      "👁️ The Eye of Ra watches not from Earth—but from Sirius B, a binary companion of cosmic judgment.",
+      "🛸 Ezekiel’s wheel was likely a close-range UAP with gyroscopic propulsion and plasma corona.",
+      "🌌 Ancient Sumerians depicted gods arriving from the sky, encoded in their term 'Anunnaki'.",
+      "🔥 The 'Merkabah' in Kabbalah is a chariot-throne of fire and spheres, similar to UFO phenomena.",
+      "🚀 In Hindu texts, Vimanas were flying palaces armed with particle weapons and teleport tech.",
+      "⭐ The Dogon tribe of Mali knew of Sirius B before telescopes—claiming star-people taught them.",
+      "🌀 Tibetan Kalachakra rituals invoke beings from Shambhala through vortices and sonic resonance.",
+      "⛪ The Vatican Observatory has confirmed interest in extraterrestrial life and angelology parallels.",
+      "🌾 Crop circles often mimic sacred geometry, especially the Flower of Life and Metatron’s Cube.",
+      "⚔️ Zoroastrian cosmology includes battles between Ahura Mazda’s light and dark 'aether spirits'.",
+      "📜 The Book of Enoch describes fallen angels teaching humanity metalwork and sorcery—echoes of tech transfer.",
+      "🗿 Egyptian obelisks may have served as harmonic resonators—aligning Earth’s field with cosmic grids.",
+      "✝️ Catholic exorcisms often report light beings or UFOs during intense ritual clearing.",
+      "🪐 Mayan pyramids encode stellar drift patterns and possibly functioned as sky portals.",
+      "🐍 The ouroboros represents a self-consuming dimension loop—seen in wormhole theory.",
+      "🌈 Nordic myths of Bifröst may describe a photonic bridge between realms—quantum resonance tunnel.",
+      "☁️ Jesus ascends in a cloud that sounds like electromagnetic transport technology.",
+      "🔥 The 'chariots of fire' seen by Elijah resemble rotating plasma disks described by modern pilots.",
+      "🧠 Gnostic texts view Earth as a trap world under Archons—echoing theories of false matrix control.",
+      "🛠️ The Freemason tracing board resembles orbital launch pads with divine geometry.",
+      "🥚 Aboriginal Dreamtime includes sky ancestors who descended in glowing eggs.",
+      "✨ Daoist alchemy describes light body cultivation to travel beyond constellations.",
+      "🪞 Aztec Tezcatlipoca is linked to black mirrors—reflective tools used in ET communication.",
+      "🔭 The Vatican owns a telescope named LUCIFER pointed at deep space anomalies.",
+      "🪄 Enochian magic uses sigils and tones to communicate with angelic intelligences beyond Saturn.",
+      "🌍 UFOs often appear near ley lines—ancient Earth energy meridians aligned to solstices.",
+      "🧞 Islamic texts mention jinn as interdimensional beings with teleportation abilities.",
+      "🧬 The pineal gland is viewed by mystics as a cosmic antenna—called the 'seat of the soul'.",
+      "🌑 Rosicrucian lore speaks of the Sphere of Aeth, a realm beyond planetary time.",
+      "🌌 The 'Black Sun' mythos may refer to a collapsed stellar gate hidden in Sagittarius A*.",
+      "✠ Templar crosses match star maps—encoded missions to reclaim celestial knowledge.",
+      "📗 The Emerald Tablets describe Thoth entering portals through underground space vaults.",
+      "🗿 CERN’s Shiva statue symbolizes cosmic creation-destruction loops within time-bending research."
+    ];
+
+    setInterval(() => {
+      const e = orbitalEvents[Math.floor(Math.random() * orbitalEvents.length)];
+      document.getElementById('eventOutput').innerText = e;
+    }, 8000);
+
+    setInterval(() => {
+      if (respawnEnabled) {
+        const x = Math.floor(Math.random() * matrixSize);
+        const y = Math.floor(Math.random() * matrixSize);
+        glyphMatrix[y][x].active = true;
+      }
+    }, 1000);
+  </script>
+</body>
+</html>
